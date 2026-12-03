@@ -30,8 +30,20 @@ class _LanguageSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(context.tr('language'), style: text.titleLarge?.copyWith(fontWeight: FontWeight.w600), textAlign: TextAlign.center),
-            const SizedBox(height: 20),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(context.tr('language'), style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w600)),
+                ),
+                IconButton(
+                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                  icon: const Icon(Icons.highlight_off_rounded, size: 28),
+                  color: Theme.of(context).hintColor,
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
             _LanguageOption(code: 'en', label: 'English', flag: const _UsFlag(), selected: current == 'en'),
             const SizedBox(height: 12),
             _LanguageOption(code: 'ar', label: 'العربية', flag: const _EgyptFlag(), selected: current == 'ar'),
@@ -58,7 +70,7 @@ class _LanguageOption extends StatelessWidget {
       side: BorderSide(color: selected ? AppColors.brand : (dark ? Colors.white12 : AppColors.fieldBorder), width: selected ? 1.5 : 1),
     );
     return Material(
-      color: selected ? AppColors.brand.withValues(alpha: 0.06) : (dark ? AppColors.darkBg : AppColors.fieldFill),
+      color: Theme.of(context).colorScheme.surface,
       shape: shape,
       child: InkWell(
         customBorder: shape,

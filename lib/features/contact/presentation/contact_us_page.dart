@@ -104,21 +104,21 @@ class _ContactUsPageState extends State<ContactUsPage> {
           const SizedBox(height: 20),
           if (l.email != null)
             _ContactRow(
-              icon: const Icon(Icons.mail_outline_rounded, color: AppColors.brand),
+              icon: const Icon(Icons.mail_outline_rounded, color: AppColors.brand, size: 20),
               label: context.tr('email'),
               value: l.email!,
               uri: Uri(scheme: 'mailto', path: l.email),
             ),
           if (l.phone != null)
             _ContactRow(
-              icon: const Icon(Icons.phone_outlined, color: AppColors.brand),
+              icon: const Icon(Icons.phone_outlined, color: AppColors.brand, size: 20),
               label: context.tr('phone'),
               value: l.phone!,
               uri: Uri(scheme: 'tel', path: l.phone),
             ),
           if (whatsDigits != null && whatsDigits.isNotEmpty)
             _ContactRow(
-              icon: const FaIcon(FontAwesomeIcons.whatsapp, color: AppColors.brand, size: 22),
+              icon: const FaIcon(FontAwesomeIcons.whatsapp, color: AppColors.brand, size: 19),
               label: context.tr('whatsapp'),
               value: l.whatsApp!,
               uri: Uri.parse('https://wa.me/$whatsDigits'),
@@ -183,9 +183,9 @@ class _ContactRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: 10),
       child: OutlinedCard(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         onTap: () async {
           final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
           if (!ok && context.mounted) showSnack(context, 'error_open_link', error: true);
@@ -193,23 +193,23 @@ class _ContactRow extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width: 50,
-              height: 50,
-              decoration: BoxDecoration(color: AppColors.brand.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: AppColors.brand.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
               child: Center(child: icon),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w500)),
+                  Text(label, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w500, fontSize: 15)),
                   Text(
                     value,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textDirection: TextDirection.ltr,
-                    style: text.bodyMedium?.copyWith(color: Theme.of(context).hintColor),
+                    style: text.bodySmall?.copyWith(color: Theme.of(context).hintColor, fontSize: 13),
                   ),
                 ],
               ),

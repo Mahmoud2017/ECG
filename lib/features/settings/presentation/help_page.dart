@@ -43,7 +43,7 @@ class _HelpHub extends StatelessWidget {
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       itemCount: items.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 14),
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, i) => _HubTile(icon: items[i].$1, title: context.tr(items[i].$2), onTap: () => context.push(items[i].$3)),
     );
   }
@@ -61,7 +61,7 @@ class _HubTile extends StatelessWidget {
     final blue = pageTitleColor(context);
     return OutlinedCard(
       onTap: onTap,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
       child: Row(
         children: [
           Icon(icon, color: blue, size: 28),
@@ -167,7 +167,7 @@ class _FaqTileState extends State<_FaqTile> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: 12),
       child: OutlinedCard(
         padding: EdgeInsets.zero,
         child: Theme(
@@ -175,7 +175,9 @@ class _FaqTileState extends State<_FaqTile> {
           child: ExpansionTile(
             shape: const Border(),
             collapsedShape: const Border(),
-            tilePadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            tilePadding: const EdgeInsets.symmetric(horizontal: 20),
+            minTileHeight: 48,
+            dense: true,
             childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
             iconColor: pageTitleColor(context),
             collapsedIconColor: Theme.of(context).textTheme.bodyLarge?.color,

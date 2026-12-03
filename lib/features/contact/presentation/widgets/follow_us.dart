@@ -35,7 +35,6 @@ class _FollowUsSectionState extends State<FollowUsSection> {
   Widget build(BuildContext context) {
     final l = widget.links;
     final items = <(FaIconData, Color, String?)>[
-      (FontAwesomeIcons.whatsapp, const Color(0xFF25D366), _socialUrl('https://wa.me/', l.whatsApp?.replaceAll(RegExp(r'[^0-9]'), ''))),
       (FontAwesomeIcons.facebookF, const Color(0xFF1877F2), _socialUrl('https://facebook.com/', l.faceBook)),
       (FontAwesomeIcons.instagram, const Color(0xFFE4405F), _socialUrl('https://instagram.com/', l.instagram)),
       (FontAwesomeIcons.linkedinIn, const Color(0xFF0A66C2), _socialUrl('https://www.linkedin.com/in/', l.linkedIn)),

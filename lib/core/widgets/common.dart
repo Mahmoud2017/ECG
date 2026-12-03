@@ -334,13 +334,19 @@ class TitleAppBar extends StatelessWidget implements PreferredSizeWidget {
       backgroundColor: surface,
       automaticallyImplyLeading: false,
       centerTitle: false,
-      leadingWidth: 52,
-      titleSpacing: 0,
-      leading: IconButton(
-        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-        icon: Icon(Directionality.of(context) == TextDirection.rtl ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded, size: 28),
-        color: dark ? Colors.white : AppColors.navy,
-        onPressed: onBack ?? () => Navigator.maybePop(context),
+      // Tight back button (no built-in side padding) so the title sits close to it.
+      leadingWidth: 48,
+      titleSpacing: 6,
+      leading: Padding(
+        padding: const EdgeInsetsDirectional.only(start: 12),
+        child: IconButton(
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(width: 36, height: 48),
+          icon: Icon(Directionality.of(context) == TextDirection.rtl ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded, size: 28),
+          color: dark ? Colors.white : AppColors.navy,
+          onPressed: onBack ?? () => Navigator.maybePop(context),
+        ),
       ),
       title: Text(
         title,
