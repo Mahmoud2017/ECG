@@ -5,6 +5,7 @@ import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 import '../../../core/di/injector.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/shimmer.dart';
 import '../data/onboarding_repository.dart';
@@ -22,6 +23,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   int _index = 0;
   bool _ready = false;
   List<OnboardingSlide> _slides = OnboardingRepository.fallback;
+  bool get _isFirst => _index == 0;
   bool get _isLast => _index == _slides.length - 1;
 
   bool _started = false;
@@ -65,6 +67,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
     }
   }
 
+  void _back() => _controller.previousPage(duration: const Duration(milliseconds: 350), curve: Curves.easeOut);
+
   Future<void> _finish() async {
     await _repo.markSeen();
     if (mounted) context.go(Routes.login);
@@ -79,13 +83,30 @@ class _OnboardingPageState extends State<OnboardingPage> {
           padding: const EdgeInsets.all(24),
           child: Column(
             children: [
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: AnimatedOpacity(
-                  opacity: _isLast ? 0 : 1,
-                  duration: const Duration(milliseconds: 200),
-                  child: TextButton(onPressed: _isLast ? null : _finish, child: Text(context.tr('skip'))),
-                ),
+              Row(
+                children: [
+                  AnimatedOpacity(
+                    opacity: _isFirst ? 0 : 1,
+                    duration: const Duration(milliseconds: 200),
+                    child: IconButton(
+                      tooltip: context.tr('back'),
+                      icon: Icon(
+                        Directionality.of(context) == TextDirection.rtl
+                            ? Icons.arrow_forward_rounded
+                            : Icons.arrow_back_rounded,
+                        size: 28,
+                      ),
+                      color: AppColors.navy,
+                      onPressed: _isFirst ? null : _back,
+                    ),
+                  ),
+                  const Spacer(),
+                  AnimatedOpacity(
+                    opacity: _isLast ? 0 : 1,
+                    duration: const Duration(milliseconds: 200),
+                    child: TextButton(onPressed: _isLast ? null : _finish, child: Text(context.tr('skip'))),
+                  ),
+                ],
               ),
               Expanded(
                 child: PageView.builder(
