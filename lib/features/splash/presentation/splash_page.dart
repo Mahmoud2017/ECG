@@ -34,14 +34,24 @@ class _SplashPageState extends State<SplashPage> {
 
   @override
   Widget build(BuildContext context) {
+    // The background art is light; dark mode keeps the plain theme surface so the light logo stays readable.
+    final light = Theme.of(context).brightness == Brightness.light;
     return Scaffold(
-      body: Center(
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0.85, end: 1),
-          duration: const Duration(milliseconds: 900),
-          curve: Curves.easeOutBack,
-          builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
-          child: const AppLogo(height: 64),
+      backgroundColor: light ? const Color(0xFFFFFFFF) : null,
+      body: DecoratedBox(
+        decoration: BoxDecoration(
+          image: light
+              ? const DecorationImage(image: AssetImage('assets/images/splash_bg.png'), fit: BoxFit.cover)
+              : null,
+        ),
+        child: Center(
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0.85, end: 1),
+            duration: const Duration(milliseconds: 900),
+            curve: Curves.easeOutBack,
+            builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
+            child: const AppLogo(height: 64),
+          ),
         ),
       ),
     );
