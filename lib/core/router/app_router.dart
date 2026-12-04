@@ -21,6 +21,7 @@ import '../../features/settings/presentation/content_page.dart';
 import '../../features/settings/presentation/help_page.dart';
 import '../../features/settings/presentation/settings_page.dart';
 import '../../features/splash/presentation/splash_page.dart';
+import '../../features/subscription/presentation/subscription_page.dart';
 import '../widgets/main_shell.dart';
 
 /// Route paths recovered from the binary.
@@ -43,6 +44,7 @@ class Routes {
   static const privacy = '/help/privacy';
   static const terms = '/help/terms';
   static const contact = '/help/contact';
+  static const subscription = '/subscription';
 }
 
 const _publicPaths = {
@@ -96,6 +98,7 @@ GoRouter buildRouter(AuthCubit auth) {
       GoRoute(path: Routes.terms, builder: (_, _) => const ContentPage(kind: 'terms')),
       GoRoute(path: Routes.contact, builder: (_, _) => const ContactUsPage()),
       GoRoute(path: Routes.help, builder: (_, _) => const HelpPage()),
+      GoRoute(path: Routes.subscription, builder: (_, _) => const SubscriptionPage()),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => MainShell(shell: shell),
         branches: [

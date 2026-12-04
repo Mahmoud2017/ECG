@@ -13,6 +13,8 @@ import '../../features/profile/data/profile_repository.dart';
 import '../../features/profile/presentation/profile_cubit.dart';
 import '../../features/settings/data/content_repository.dart';
 import '../../features/settings/presentation/settings_cubit.dart';
+import '../../features/subscription/data/subscription_repository.dart';
+import '../../features/subscription/presentation/subscription_cubit.dart';
 
 final sl = GetIt.instance;
 
@@ -32,9 +34,11 @@ Future<void> setupInjector() async {
     ..registerLazySingleton(() => ContactRepository(client))
     ..registerLazySingleton(() => ContentRepository(client))
     ..registerLazySingleton(() => OnboardingRepository(prefs, client))
+    ..registerLazySingleton(() => SubscriptionRepository(client))
     // App-wide cubits
     ..registerSingleton(SettingsCubit(prefs))
     ..registerSingleton(AuthCubit(sl()))
     ..registerSingleton(ProfileCubit(sl()))
-    ..registerSingleton(PatientsCubit(sl()));
+    ..registerSingleton(PatientsCubit(sl()))
+    ..registerSingleton(SubscriptionCubit(sl()));
 }

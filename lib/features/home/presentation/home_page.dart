@@ -14,6 +14,8 @@ import '../../history/presentation/patients_cubit.dart';
 import '../../history/presentation/widgets/patient_tile.dart';
 import '../../profile/data/profile.dart';
 import '../../profile/presentation/profile_cubit.dart';
+import '../../subscription/presentation/subscription_cubit.dart';
+import '../../subscription/presentation/widgets/home_plan_card.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -32,7 +34,11 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _refresh() async {
-    await Future.wait([_patients.load(), context.read<ProfileCubit>().load()]);
+    await Future.wait([
+      _patients.load(),
+      context.read<ProfileCubit>().load(),
+      sl<SubscriptionCubit>().load(),
+    ]);
   }
 
   @override
@@ -64,12 +70,15 @@ class _HomePageState extends State<HomePage> {
                         ],
                       ),
                     ),
+                    const SizedBox(width: 8),
+                    PlanChip(onTap: () => context.push(Routes.subscription)),
                   ],
                 ),
               ),
               const SizedBox(height: 24),
               const _StartAnalysisCard(),
-              const SizedBox(height: 20),
+              HomePlanCard(onOpen: () => context.push(Routes.subscription)),
+              const SizedBox(height: 18),
               BlocBuilder<PatientsCubit, LoadState<List<Patient>>>(
                 bloc: _patients,
                 builder: (context, s) {

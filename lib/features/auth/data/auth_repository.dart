@@ -39,4 +39,11 @@ class AuthRepository {
       _auth.updateUser(UserAttributes(password: password));
 
   Future<void> signOut() => _auth.signOut();
+
+  /// Permanently deletes the signed-in user and their data (supabase/delete_account.sql),
+  /// then clears the local session. The server user is already gone, so sign out locally only.
+  Future<void> deleteAccount() async {
+    await _client.rpc('delete_account');
+    await _auth.signOut(scope: SignOutScope.local);
+  }
 }

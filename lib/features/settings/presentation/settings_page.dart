@@ -13,7 +13,11 @@ import '../../auth/presentation/auth_cubit.dart';
 import '../../history/presentation/patients_cubit.dart';
 import '../../profile/data/profile.dart';
 import '../../profile/presentation/profile_cubit.dart';
+import '../../subscription/presentation/subscription_cubit.dart';
+import '../../subscription/presentation/widgets/subscription_card.dart';
 import 'settings_cubit.dart';
+import '../../../core/theme/app_theme.dart';
+import 'widgets/delete_account_dialog.dart';
 import 'widgets/language_sheet.dart';
 import 'widgets/logout_dialog.dart';
 import 'widgets/profile_avatar.dart';
@@ -26,11 +30,15 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
+  bool _deleting = false;
+
   @override
   void initState() {
     super.initState();
     final profile = context.read<ProfileCubit>();
     if (profile.state.data == null) profile.load();
+    // Refresh on every visit: usage changes after each analysis.
+    sl<SubscriptionCubit>().load();
   }
 
   Future<void> _pickLanguage() async {
@@ -74,8 +82,30 @@ class _SettingsPageState extends State<SettingsPage> {
     if (!await showLogoutDialog(context) || !mounted) return;
     context.read<ProfileCubit>().clear();
     sl<PatientsCubit>().clear();
+    sl<SubscriptionCubit>().clear();
     await context.read<AuthCubit>().signOut();
     if (mounted) context.go(Routes.login);
+  }
+
+  Future<void> _deleteAccount() async {
+    if (!await showDeleteAccountDialog(context) || !mounted) return;
+    final auth = context.read<AuthCubit>();
+    final profile = context.read<ProfileCubit>();
+    setState(() => _deleting = true);
+    final error = await auth.run((repo) => repo.deleteAccount());
+    if (!mounted) return;
+    setState(() => _deleting = false);
+    if (error != null) {
+      showSnack(context, error == 'error_network' ? error : 'delete_account_failed', error: true);
+      return;
+    }
+    profile.clear();
+    sl<PatientsCubit>().clear();
+    sl<SubscriptionCubit>().clear();
+    await auth.signOut();
+    if (!mounted) return;
+    showSnack(context, 'delete_account_done');
+    context.go(Routes.login);
   }
 
   @override
@@ -114,6 +144,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ),
               const SizedBox(height: 16),
+              SubscriptionCard(onTap: () => context.push(Routes.subscription)),
+              const SizedBox(height: 16),
               _Group(children: [
                 _SettingsTile(
                   icon: Icons.location_on_outlined,
@@ -147,9 +179,44 @@ class _SettingsPageState extends State<SettingsPage> {
                   onTap: _logout,
                 ),
               ]),
+              const SizedBox(height: 16),
+              _DeleteAccountCard(deleting: _deleting, onTap: _deleting ? null : _deleteAccount),
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// Its own red-tinted card, apart from Log out, so it isn't tapped by mistake.
+class _DeleteAccountCard extends StatelessWidget {
+  const _DeleteAccountCard({required this.deleting, required this.onTap});
+
+  final bool deleting;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final red = dark ? const Color(0xFFF87171) : const Color(0xFFB91C1C);
+    return Material(
+      color: dark ? AppColors.danger.withValues(alpha: 0.08) : const Color(0xFFFFFBFB),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: dark ? AppColors.danger.withValues(alpha: 0.4) : const Color(0xFFFECACA), width: 1.2),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        onTap: onTap,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        leading: Icon(Icons.delete_outline_rounded, color: red),
+        title: Text(context.tr('delete_account'), style: TextStyle(color: red, fontWeight: FontWeight.w500)),
+        subtitle: Text(
+          context.tr('delete_account_subtitle'),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: dark ? const Color(0xFFFCA5A5) : const Color(0xFF7F1D1D)),
+        ),
+        trailing: deleting ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : null,
       ),
     );
   }
