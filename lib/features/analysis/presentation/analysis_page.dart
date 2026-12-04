@@ -52,7 +52,16 @@ class _AnalysisViewState extends State<_AnalysisView> {
   bool _dm = false;
 
   @override
+  void initState() {
+    super.initState();
+    _code.addListener(_onCodeChanged); // shows / hides the green check
+  }
+
+  void _onCodeChanged() => setState(() {});
+
+  @override
   void dispose() {
+    _code.removeListener(_onCodeChanged);
     _code.dispose();
     _age.dispose();
     _complaint.dispose();
@@ -154,75 +163,114 @@ class _AnalysisViewState extends State<_AnalysisView> {
                     const SizedBox(height: 12),
                     _ImageStrip(paths: _images, onRemove: (p) => setState(() => _images.remove(p))),
                   ],
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(child: _SourceTile(icon: Icons.photo_camera_outlined, title: context.tr('camera_scan'), subtitle: context.tr('camera_scan_sub'), onTap: _pickFromCamera)),
-                      const SizedBox(width: 8),
-                      Expanded(child: _SourceTile(icon: Icons.folder_shared_outlined, title: context.tr('pacs_files'), subtitle: context.tr('pacs_files_sub'), onTap: () => _comingSoon(context.tr('pacs_files')))),
-                      const SizedBox(width: 8),
-                      Expanded(child: _SourceTile(icon: Icons.sync_rounded, title: context.tr('direct_sync'), subtitle: context.tr('direct_sync_sub'), onTap: () => _comingSoon(context.tr('direct_sync')))),
+                      Expanded(child: _SourceTile(icon: Icons.document_scanner_outlined, title: context.tr('camera_scan'), subtitle: context.tr('camera_scan_sub'), onTap: _pickFromCamera)),
+                      const SizedBox(width: 10),
+                      Expanded(child: _SourceTile(icon: Icons.folder_outlined, title: context.tr('pacs_files'), subtitle: context.tr('pacs_files_sub'), onTap: () => _comingSoon(context.tr('pacs_files')))),
+                      const SizedBox(width: 10),
+                      Expanded(child: _SourceTile(icon: Icons.bluetooth_audio_rounded, title: context.tr('direct_sync'), subtitle: context.tr('direct_sync_sub'), onTap: () => _comingSoon(context.tr('direct_sync')))),
                     ],
                   ),
-                  const SizedBox(height: 20),
-                  SectionHeader(title: context.tr('patient_details')),
-                  const SizedBox(height: 8),
-                  AppCard(
+                  const SizedBox(height: 18),
+                  _OutlinedSection(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        _DetailsHeader(),
+                        const SizedBox(height: 18),
+                        _FieldLabel(
+                          context.tr('patient_code'),
+                          trailing: TextButton.icon(
+                            onPressed: _generateCode,
+                            style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4), visualDensity: VisualDensity.compact),
+                            icon: const Icon(Icons.sync_rounded, size: 18),
+                            label: Text(context.tr('auto_generate')),
+                          ),
+                        ),
                         AppTextField(
                           controller: _code,
-                          label: context.tr('patient_code'),
                           validator: Validators.patientCode,
-                          suffix: TextButton(onPressed: _generateCode, child: Text(context.tr('auto_generate'))),
+                          suffix: Validators.patientCode(_code.text) == null
+                              ? const Icon(Icons.check_circle_rounded, color: AppColors.success)
+                              : null,
                         ),
-                        const SizedBox(height: 12),
-                        AppTextField(
-                          controller: _age,
-                          label: context.tr('age'),
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                          validator: Validators.age,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(context.tr('biological_sex'), style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600)),
-                        const SizedBox(height: 8),
-                        SegmentedButton<String>(
-                          segments: [
-                            for (final s in ['male', 'female', 'other'])
-                              ButtonSegment(value: s, label: Text(context.tr('sex_$s'))),
+                        const SizedBox(height: 16),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: AppTextField(
+                                controller: _age,
+                                label: context.tr('age'),
+                                hint: '56',
+                                keyboardType: TextInputType.number,
+                                inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
+                                validator: Validators.age,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _FieldLabel(context.tr('biological_sex')),
+                                  DropdownButtonFormField<String>(
+                                    initialValue: _sex,
+                                    isExpanded: true,
+                                    icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                                    items: [
+                                      for (final s in ['male', 'female', 'other'])
+                                        DropdownMenuItem(value: s, child: Text(context.tr('sex_$s'))),
+                                    ],
+                                    onChanged: (v) => setState(() => _sex = v ?? _sex),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ],
-                          selected: {_sex},
-                          onSelectionChanged: (v) => setState(() => _sex = v.first),
                         ),
-                        const SizedBox(height: 12),
-                        SwitchListTile.adaptive(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(context.tr('htn')),
-                          value: _htn,
-                          onChanged: (v) => setState(() => _htn = v),
+                        const SizedBox(height: 16),
+                        _FieldLabel(context.tr('medical_history')),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _ToggleTile(
+                                title: context.tr('htn_full'),
+                                tag: 'HTN',
+                                icon: Icons.speed_rounded,
+                                selected: _htn,
+                                onTap: () => setState(() => _htn = !_htn),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _ToggleTile(
+                                title: context.tr('dm_full'),
+                                tag: 'DM',
+                                icon: Icons.bloodtype_outlined,
+                                selected: _dm,
+                                onTap: () => setState(() => _dm = !_dm),
+                              ),
+                            ),
+                          ],
                         ),
-                        SwitchListTile.adaptive(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(context.tr('dm')),
-                          value: _dm,
-                          onChanged: (v) => setState(() => _dm = v),
-                        ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 16),
                         AppTextField(
                           controller: _complaint,
                           label: context.tr('complaint'),
                           hint: context.tr('complaint_hint'),
-                          maxLines: 2,
-                          textInputAction: TextInputAction.newline,
+                          prefixIcon: Icons.healing_outlined,
+                          textInputAction: TextInputAction.next,
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 16),
                         AppTextField(
                           controller: _notes,
                           label: context.tr('clinical_notes'),
                           hint: context.tr('notes_hint'),
-                          maxLines: 3,
+                          maxLines: 4,
                           textInputAction: TextInputAction.newline,
                         ),
                       ],
@@ -240,7 +288,7 @@ class _AnalysisViewState extends State<_AnalysisView> {
                   ],
                   AppButton(
                     label: context.tr('run_analysis'),
-                    icon: Icons.auto_awesome_rounded,
+                    icon: Icons.favorite_border_rounded,
                     loading: running,
                     onPressed: _run,
                   ),
@@ -269,33 +317,43 @@ class _UploadCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final primary = Theme.of(context).colorScheme.primary;
     final ready = count > 0;
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
       decoration: BoxDecoration(
-        gradient: AppColors.gradient,
-        borderRadius: BorderRadius.circular(20),
+        color: primary.withValues(alpha: 0.06),
+        border: Border.all(color: primary.withValues(alpha: 0.28), width: 1.2),
+        borderRadius: BorderRadius.circular(22),
       ),
       child: Column(
         children: [
-          Icon(ready ? Icons.check_circle_rounded : Icons.cloud_upload_outlined, color: Colors.white, size: 48),
-          const SizedBox(height: 8),
+          Container(
+            width: 84,
+            height: 84,
+            decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, shape: BoxShape.circle),
+            child: Icon(ready ? Icons.check_rounded : Icons.cloud_upload_outlined, color: ready ? AppColors.success : primary, size: 38),
+          ),
+          const SizedBox(height: 16),
           Text(
             ready ? context.tr('images_ready').replaceAll('{n}', '$count') : context.tr('start_analysis_title'),
             textAlign: TextAlign.center,
-            style: text.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
+            style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Text(
             context.tr('upload_formats'),
             textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: text.bodySmall?.copyWith(color: Colors.white70),
+            style: text.bodyMedium?.copyWith(color: Theme.of(context).hintColor, height: 1.4),
           ),
-          const SizedBox(height: 12),
-          FilledButton.tonal(
-            style: FilledButton.styleFrom(minimumSize: const Size(160, 44)),
+          const SizedBox(height: 18),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.brand,
+              minimumSize: const Size(170, 50),
+              shape: const StadiumBorder(),
+              textStyle: text.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+            ),
             onPressed: onBrowse,
             child: Text(context.tr(ready ? 'add_images' : 'browse_files')),
           ),
@@ -351,16 +409,156 @@ class _SourceTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => AppCard(
+  Widget build(BuildContext context) => _OutlinedSection(
         onTap: onTap,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
         child: Column(
           children: [
-            Icon(icon, color: Theme.of(context).colorScheme.primary),
-            const SizedBox(height: 6),
-            Text(title, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
-            Text(subtitle, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10)),
+            Icon(icon, size: 30, color: Theme.of(context).colorScheme.primary),
+            const SizedBox(height: 10),
+            Text(title, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11, color: Theme.of(context).hintColor),
+            ),
           ],
         ),
       );
+}
+
+/// White card with a thin border, as in the upload screen design.
+class _OutlinedSection extends StatelessWidget {
+  const _OutlinedSection({required this.child, this.padding = const EdgeInsets.all(18), this.onTap});
+
+  final Widget child;
+  final EdgeInsets padding;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final radius = BorderRadius.circular(20);
+    return Material(
+      color: scheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(color: Theme.of(context).brightness == Brightness.dark ? scheme.outlineVariant : AppColors.fieldBorder),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(onTap: onTap, child: Padding(padding: padding, child: child)),
+    );
+  }
+}
+
+class _DetailsHeader extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Row(
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            context.tr('patient_details').toUpperCase(),
+            style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600, letterSpacing: 0.4),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Icon(Icons.verified_user_outlined, size: 14, color: Theme.of(context).hintColor),
+        const SizedBox(width: 4),
+        Text(context.tr('hipaa'), style: text.bodySmall?.copyWith(color: Theme.of(context).hintColor)),
+      ],
+    );
+  }
+}
+
+class _FieldLabel extends StatelessWidget {
+  const _FieldLabel(this.text, {this.trailing});
+
+  final String text;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(text, style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600)),
+            ),
+            ?trailing,
+          ],
+        ),
+      );
+}
+
+/// Yes/no history item (HTN, DM): a tappable tile that turns blue when selected.
+class _ToggleTile extends StatelessWidget {
+  const _ToggleTile({required this.title, required this.tag, required this.icon, required this.selected, required this.onTap});
+
+  final String title;
+  final String tag;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    final fill = theme.inputDecorationTheme.fillColor ?? AppColors.fieldFill;
+    final border = theme.brightness == Brightness.dark ? theme.colorScheme.outlineVariant : AppColors.fieldBorder;
+    return Semantics(
+      button: true,
+      toggled: selected,
+      label: '$title ($tag)',
+      child: Material(
+        color: selected ? primary.withValues(alpha: 0.08) : fill,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: selected ? primary : border, width: selected ? 1.4 : 1),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            child: Row(
+              children: [
+                Icon(icon, size: 22, color: selected ? primary : theme.hintColor),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(tag, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: selected ? primary : null)),
+                      Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: theme.hintColor)),
+                    ],
+                  ),
+                ),
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 150),
+                  child: Icon(
+                    selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                    key: ValueKey(selected),
+                    size: 22,
+                    color: selected ? primary : border,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
