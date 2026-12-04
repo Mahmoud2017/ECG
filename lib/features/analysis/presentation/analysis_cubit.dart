@@ -2,36 +2,41 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/utils/errors.dart';
-import '../data/ecg_analysis.dart';
-import '../data/ecg_analysis_repository.dart';
-import '../data/patient.dart';
-import '../data/patients_repository.dart';
+import '../data/ecg_case.dart';
+import '../data/ecg_case_repository.dart';
 
-enum AnalysisStatus { idle, running, success, failure }
+enum AnalysisStatus { idle, uploading, success, failure }
 
 class AnalysisState extends Equatable {
-  const AnalysisState({this.status = AnalysisStatus.idle, this.patient, this.error});
+  const AnalysisState({this.status = AnalysisStatus.idle, this.uploaded = 0, this.total = 0, this.ecgCase, this.error});
 
   final AnalysisStatus status;
-  final Patient? patient;
+  final int uploaded;
+  final int total;
+  final EcgCase? ecgCase; // on success
   final String? error;
 
   @override
-  List<Object?> get props => [status, patient, error];
+  List<Object?> get props => [status, uploaded, total, ecgCase, error];
 }
 
+/// Uploads the images, saves the request and starts the analysis. The live progress
+/// (features, result) is followed on the result page.
 class AnalysisCubit extends Cubit<AnalysisState> {
-  AnalysisCubit(this._analysis, this._patients) : super(const AnalysisState());
+  AnalysisCubit(this._cases) : super(const AnalysisState());
 
-  final EcgAnalysisRepository _analysis;
-  final PatientsRepository _patients;
+  final EcgCaseRepository _cases;
 
-  Future<void> run(AnalysisRequest request) async {
-    emit(const AnalysisState(status: AnalysisStatus.running));
+  Future<void> submit(AnalysisRequest request) async {
+    emit(AnalysisState(status: AnalysisStatus.uploading, total: request.imagePaths.length));
     try {
-      final result = await _analysis.analyze(request);
-      final patient = await _patients.create(request, result);
-      emit(AnalysisState(status: AnalysisStatus.success, patient: patient));
+      final ecgCase = await _cases.submit(
+        request,
+        onProgress: (done, total) {
+          if (!isClosed) emit(AnalysisState(status: AnalysisStatus.uploading, uploaded: done, total: total));
+        },
+      );
+      emit(AnalysisState(status: AnalysisStatus.success, ecgCase: ecgCase));
     } catch (e) {
       emit(AnalysisState(status: AnalysisStatus.failure, error: errorKey(e)));
     }

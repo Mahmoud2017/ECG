@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math';
 
 import 'package:file_picker/file_picker.dart';
@@ -16,8 +17,8 @@ import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_dialog.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/common.dart';
-import '../../history/presentation/patients_cubit.dart';
-import '../data/ecg_analysis.dart';
+import '../../history/presentation/cases_cubit.dart';
+import '../data/ecg_case.dart';
 import 'analysis_cubit.dart';
 
 class AnalysisPage extends StatelessWidget {
@@ -25,7 +26,7 @@ class AnalysisPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-        create: (_) => AnalysisCubit(sl(), sl()),
+        create: (_) => AnalysisCubit(sl()),
         child: const _AnalysisView(),
       );
 }
@@ -38,23 +39,23 @@ class _AnalysisView extends StatefulWidget {
 }
 
 class _AnalysisViewState extends State<_AnalysisView> {
-  static const _leads = ['12-lead', '6-lead', '3-lead', 'Single lead'];
-  static const _rates = [250, 500, 1000];
+  static const _maxImages = 4;
 
   final _form = GlobalKey<FormState>();
   final _code = TextEditingController();
   final _age = TextEditingController();
+  final _complaint = TextEditingController();
   final _notes = TextEditingController();
-  String? _filePath;
-  String? _fileName;
+  final List<String> _images = [];
   String _sex = 'male';
-  String _lead = _leads.first;
-  int _rate = 500;
+  bool _htn = false;
+  bool _dm = false;
 
   @override
   void dispose() {
     _code.dispose();
     _age.dispose();
+    _complaint.dispose();
     _notes.dispose();
     super.dispose();
   }
@@ -68,38 +69,51 @@ class _AnalysisViewState extends State<_AnalysisView> {
   Future<void> _pickFromFiles() async {
     final res = await FilePicker.platform.pickFiles(
       type: FileType.custom,
-      allowedExtensions: const ['dcm', 'pdf', 'jpg', 'jpeg', 'png', 'xml'],
+      allowMultiple: true,
+      allowedExtensions: const ['jpg', 'jpeg', 'png'],
     );
-    final f = res?.files.single;
-    if (f?.path != null) _setFile(f!.path!, f.name);
+    _addImages([for (final f in res?.files ?? const <PlatformFile>[]) if (f.path != null) f.path!]);
   }
 
   Future<void> _pickFromCamera() async {
     final img = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 95);
-    if (img != null) _setFile(img.path, img.name);
+    if (img != null) _addImages([img.path]);
   }
 
-  void _setFile(String path, String name) => setState(() {
-        _filePath = path;
-        _fileName = name;
-      });
+  void _addImages(List<String> paths) {
+    if (paths.isEmpty) return;
+    var skipped = false;
+    setState(() {
+      for (final p in paths) {
+        if (_images.contains(p)) continue;
+        if (_images.length < _maxImages) {
+          _images.add(p);
+        } else {
+          skipped = true;
+        }
+      }
+    });
+    if (skipped) showSnack(context, 'error_max_images', error: true);
+  }
 
   void _comingSoon(String feature) => showComingSoon(context, feature: feature);
 
   void _run() {
-    if (_filePath == null) {
+    if (_images.isEmpty) {
       showSnack(context, 'error_no_file', error: true);
       return;
     }
     if (!_form.currentState!.validate()) return;
-    context.read<AnalysisCubit>().run(AnalysisRequest(
-          filePath: _filePath!,
+    String? opt(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
+    context.read<AnalysisCubit>().submit(AnalysisRequest(
+          imagePaths: List.of(_images),
           patientCode: _code.text.trim(),
           age: int.parse(_age.text.trim()),
           sex: _sex,
-          leadConfiguration: _lead,
-          samplingRate: _rate,
-          notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
+          htn: _htn,
+          dm: _dm,
+          complaint: opt(_complaint),
+          notes: opt(_notes),
         ));
   }
 
@@ -108,12 +122,14 @@ class _AnalysisViewState extends State<_AnalysisView> {
     return BlocConsumer<AnalysisCubit, AnalysisState>(
       listener: (context, state) {
         if (state.status == AnalysisStatus.success) {
-          sl<PatientsCubit>().load();
-          context.push(Routes.analysisResult, extra: state.patient);
+          sl<CasesCubit>().load();
+          context.push(Routes.analysisResult, extra: state.ecgCase);
           setState(() {
-            _filePath = _fileName = null;
+            _images.clear();
+            _htn = _dm = false;
             _code.clear();
             _age.clear();
+            _complaint.clear();
             _notes.clear();
           });
           context.read<AnalysisCubit>().reset();
@@ -122,7 +138,7 @@ class _AnalysisViewState extends State<_AnalysisView> {
         }
       },
       builder: (context, state) {
-        final running = state.status == AnalysisStatus.running;
+        final running = state.status == AnalysisStatus.uploading;
         return Scaffold(
           backgroundColor: Theme.of(context).colorScheme.surface,
           appBar: TitleAppBar(title: context.tr('nav_analysis'), onBack: () => context.go(Routes.home)),
@@ -133,7 +149,11 @@ class _AnalysisViewState extends State<_AnalysisView> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 children: [
-                  _UploadCard(fileName: _fileName, onBrowse: _pickFromFiles),
+                  _UploadCard(count: _images.length, onBrowse: _pickFromFiles),
+                  if (_images.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    _ImageStrip(paths: _images, onRemove: (p) => setState(() => _images.remove(p))),
+                  ],
                   const SizedBox(height: 12),
                   Row(
                     children: [
@@ -177,20 +197,25 @@ class _AnalysisViewState extends State<_AnalysisView> {
                           onSelectionChanged: (v) => setState(() => _sex = v.first),
                         ),
                         const SizedBox(height: 12),
-                        _LabeledDropdown<String>(
-                          label: context.tr('lead_configuration'),
-                          value: _lead,
-                          items: _leads,
-                          display: (v) => v,
-                          onChanged: (v) => setState(() => _lead = v),
+                        SwitchListTile.adaptive(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(context.tr('htn')),
+                          value: _htn,
+                          onChanged: (v) => setState(() => _htn = v),
                         ),
-                        const SizedBox(height: 12),
-                        _LabeledDropdown<int>(
-                          label: context.tr('sampling_rate'),
-                          value: _rate,
-                          items: _rates,
-                          display: (v) => '$v Hz',
-                          onChanged: (v) => setState(() => _rate = v),
+                        SwitchListTile.adaptive(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(context.tr('dm')),
+                          value: _dm,
+                          onChanged: (v) => setState(() => _dm = v),
+                        ),
+                        const SizedBox(height: 8),
+                        AppTextField(
+                          controller: _complaint,
+                          label: context.tr('complaint'),
+                          hint: context.tr('complaint_hint'),
+                          maxLines: 2,
+                          textInputAction: TextInputAction.newline,
                         ),
                         const SizedBox(height: 12),
                         AppTextField(
@@ -205,9 +230,12 @@ class _AnalysisViewState extends State<_AnalysisView> {
                   ),
                   const SizedBox(height: 20),
                   if (running) ...[
-                    const LinearProgressIndicator(),
+                    LinearProgressIndicator(value: state.total == 0 ? null : state.uploaded / state.total),
                     const SizedBox(height: 8),
-                    Text(context.tr('analyzing'), textAlign: TextAlign.center),
+                    Text(
+                      context.tr('uploading_images').replaceAll('{done}', '${state.uploaded}').replaceAll('{total}', '${state.total}'),
+                      textAlign: TextAlign.center,
+                    ),
                     const SizedBox(height: 12),
                   ],
                   AppButton(
@@ -233,15 +261,15 @@ class _AnalysisViewState extends State<_AnalysisView> {
 }
 
 class _UploadCard extends StatelessWidget {
-  const _UploadCard({required this.fileName, required this.onBrowse});
+  const _UploadCard({required this.count, required this.onBrowse});
 
-  final String? fileName;
+  final int count;
   final VoidCallback onBrowse;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final ready = fileName != null;
+    final ready = count > 0;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -253,13 +281,13 @@ class _UploadCard extends StatelessWidget {
           Icon(ready ? Icons.check_circle_rounded : Icons.cloud_upload_outlined, color: Colors.white, size: 48),
           const SizedBox(height: 8),
           Text(
-            ready ? context.tr('file_ready') : context.tr('start_analysis_title'),
+            ready ? context.tr('images_ready').replaceAll('{n}', '$count') : context.tr('start_analysis_title'),
             textAlign: TextAlign.center,
             style: text.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 4),
           Text(
-            ready ? fileName! : context.tr('upload_formats'),
+            context.tr('upload_formats'),
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -269,12 +297,49 @@ class _UploadCard extends StatelessWidget {
           FilledButton.tonal(
             style: FilledButton.styleFrom(minimumSize: const Size(160, 44)),
             onPressed: onBrowse,
-            child: Text(context.tr(ready ? 'change_file' : 'browse_files')),
+            child: Text(context.tr(ready ? 'add_images' : 'browse_files')),
           ),
         ],
       ),
     );
   }
+}
+
+class _ImageStrip extends StatelessWidget {
+  const _ImageStrip({required this.paths, required this.onRemove});
+
+  final List<String> paths;
+  final ValueChanged<String> onRemove;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 96,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: paths.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 8),
+          itemBuilder: (context, i) => Stack(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.file(File(paths[i]), width: 120, height: 96, fit: BoxFit.cover),
+              ),
+              Positioned(
+                top: 4,
+                right: 4,
+                child: InkWell(
+                  onTap: () => onRemove(paths[i]),
+                  child: const CircleAvatar(
+                    radius: 12,
+                    backgroundColor: Colors.black54,
+                    child: Icon(Icons.close_rounded, size: 16, color: Colors.white),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
 }
 
 class _SourceTile extends StatelessWidget {
@@ -297,37 +362,5 @@ class _SourceTile extends StatelessWidget {
             Text(subtitle, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10)),
           ],
         ),
-      );
-}
-
-class _LabeledDropdown<T> extends StatelessWidget {
-  const _LabeledDropdown({
-    required this.label,
-    required this.value,
-    required this.items,
-    required this.display,
-    required this.onChanged,
-  });
-
-  final String label;
-  final T value;
-  final List<T> items;
-  final String Function(T) display;
-  final ValueChanged<T> onChanged;
-
-  @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600)),
-          const SizedBox(height: 8),
-          DropdownButtonFormField<T>(
-            initialValue: value,
-            items: [for (final i in items) DropdownMenuItem(value: i, child: Text(display(i)))],
-            onChanged: (v) {
-              if (v != null) onChanged(v);
-            },
-          ),
-        ],
       );
 }

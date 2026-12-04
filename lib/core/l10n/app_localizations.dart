@@ -135,7 +135,7 @@ class AppLocalizations {
 
     // Analysis
     'upload_title': 'New ECG analysis', // ~
-    'upload_formats': 'Supports DICOM, PDF, High-Res JPEG/PNG, or XML device export',
+    'upload_formats': 'Photos or scans of the ECG (JPEG/PNG), up to 4 images',
     'browse_files': 'Browse Files',
     'file_ready': 'File ready for analysis', // ~
     'change_file': 'Change file', // ~
@@ -159,6 +159,35 @@ class AppLocalizations {
     'notes_hint': 'Symptoms, medications… (optional)', // ~
     'run_analysis': 'Run AI Analysis', // ~
     'analyzing': 'Analyzing ECG, this may take a few seconds…', // ~
+
+    // ECG analysis workflow (supabase/ecg_requests.sql)
+    'add_images': 'Add images',
+    'images_ready': '{n} image(s) ready',
+    'error_max_images': 'You can upload up to 4 images.',
+    'uploading_images': 'Uploading images {done}/{total}…',
+    'htn': 'Hypertension (HTN)',
+    'dm': 'Diabetes (DM)',
+    'complaint': 'Chief complaint (C/o)',
+    'complaint_hint': 'e.g. palpitations, syncope',
+    'ecg_measurements': 'ECG measurements',
+    'feature_axis': 'Axis',
+    'feature_bundle': 'Bundle morphology',
+    'feature_transition': 'Transition',
+    'feature_qrs': 'QRS duration',
+    'feature_pr': 'PR interval',
+    'waiting': 'Waiting…',
+    'status_uploading': 'Uploading',
+    'status_analyzing': 'Analyzing',
+    'status_completed': 'Completed',
+    'status_failed': 'Failed',
+    'ai_result_title': 'Result',
+    'source_ai': 'AI analysis',
+    'source_case_match': 'Matched stored case #{n}',
+    'ablation_location': '3D EPS ablation location',
+    'echo': 'ECHO',
+    'ai_raw_result': 'AI suggestion',
+    'analysis_failed': 'The analysis could not be completed. Please try again.',
+    'analysis_slow': 'This is taking longer than usual. You can leave this screen; the result will appear in History.',
 
     // Result
     'analysis_result': 'Analysis Result',
@@ -376,7 +405,7 @@ class AppLocalizations {
     'today': 'اليوم',
 
     'upload_title': 'تحليل تخطيط قلب جديد',
-    'upload_formats': 'يدعم DICOM و PDF و JPEG/PNG عالي الدقة أو ملفات XML',
+    'upload_formats': 'صور أو مسح لتخطيط القلب (JPEG/PNG)، حتى 4 صور',
     'browse_files': 'تصفح الملفات',
     'file_ready': 'الملف جاهز للتحليل',
     'change_file': 'تغيير الملف',
@@ -400,6 +429,35 @@ class AppLocalizations {
     'notes_hint': 'الأعراض، الأدوية… (اختياري)',
     'run_analysis': 'تشغيل تحليل الذكاء الاصطناعي',
     'analyzing': 'جارٍ تحليل التخطيط، قد يستغرق ذلك بضع ثوانٍ…',
+
+    // ECG analysis workflow
+    'add_images': 'إضافة صور',
+    'images_ready': '{n} صورة جاهزة',
+    'error_max_images': 'يمكنك رفع 4 صور كحد أقصى.',
+    'uploading_images': 'جارٍ رفع الصور {done}/{total}…',
+    'htn': 'ارتفاع ضغط الدم (HTN)',
+    'dm': 'السكري (DM)',
+    'complaint': 'الشكوى الرئيسية (C/o)',
+    'complaint_hint': 'مثل: خفقان، إغماء',
+    'ecg_measurements': 'قياسات تخطيط القلب',
+    'feature_axis': 'المحور (Axis)',
+    'feature_bundle': 'شكل الحزمة (Bundle)',
+    'feature_transition': 'الانتقال (Transition)',
+    'feature_qrs': 'مدة QRS',
+    'feature_pr': 'فترة PR',
+    'waiting': 'بانتظار…',
+    'status_uploading': 'جارٍ الرفع',
+    'status_analyzing': 'جارٍ التحليل',
+    'status_completed': 'مكتمل',
+    'status_failed': 'فشل',
+    'ai_result_title': 'النتيجة',
+    'source_ai': 'تحليل الذكاء الاصطناعي',
+    'source_case_match': 'مطابقة لحالة محفوظة #{n}',
+    'ablation_location': 'موقع الكيّ (3D EPS)',
+    'echo': 'إيكو القلب',
+    'ai_raw_result': 'اقتراح الذكاء الاصطناعي',
+    'analysis_failed': 'تعذر إكمال التحليل. حاول مرة أخرى.',
+    'analysis_slow': 'يستغرق التحليل وقتاً أطول من المعتاد. يمكنك مغادرة الشاشة وستظهر النتيجة في السجل.',
 
     'analysis_result': 'نتيجة التحليل',
     'severity_normal': 'تخطيط طبيعي',

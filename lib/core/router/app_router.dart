@@ -3,8 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../features/analysis/data/ecg_analysis.dart';
-import '../../features/analysis/data/patient.dart';
+import '../../features/analysis/data/ecg_case.dart';
 import '../../features/analysis/presentation/analysis_page.dart';
 import '../../features/analysis/presentation/analysis_result_page.dart';
 import '../../features/auth/presentation/auth_cubit.dart';
@@ -87,10 +86,7 @@ GoRouter buildRouter(AuthCubit auth) {
         path: Routes.analysisResult,
         builder: (_, state) {
           final extra = state.extra;
-          return AnalysisResultPage(
-            patient: extra is Patient ? extra : null,
-            analysis: extra is EcgAnalysis ? extra : null,
-          );
+          return AnalysisResultPage(ecgCase: extra is EcgCase ? extra : null);
         },
       ),
       GoRoute(path: Routes.faq, builder: (_, _) => const HelpPage(faqOnly: true)),

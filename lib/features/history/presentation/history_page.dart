@@ -8,9 +8,9 @@ import '../../../core/router/app_router.dart';
 import '../../../core/state/load_cubit.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/shimmer.dart';
-import '../../analysis/data/patient.dart';
-import 'patients_cubit.dart';
-import 'widgets/patient_tile.dart';
+import '../../analysis/data/ecg_case.dart';
+import 'cases_cubit.dart';
+import 'widgets/case_tile.dart';
 
 class HistoryPage extends StatefulWidget {
   const HistoryPage({super.key});
@@ -20,7 +20,7 @@ class HistoryPage extends StatefulWidget {
 }
 
 class _HistoryPageState extends State<HistoryPage> {
-  final _cubit = sl<PatientsCubit>();
+  final _cubit = sl<CasesCubit>();
 
   @override
   void initState() {
@@ -33,7 +33,7 @@ class _HistoryPageState extends State<HistoryPage> {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: TitleAppBar(title: context.tr('nav_history'), onBack: () => context.go(Routes.home)),
-      body: BlocBuilder<PatientsCubit, LoadState<List<Patient>>>(
+      body: BlocBuilder<CasesCubit, LoadState<List<EcgCase>>>(
         bloc: _cubit,
         builder: (context, state) {
           final list = state.data;
@@ -48,7 +48,7 @@ class _HistoryPageState extends State<HistoryPage> {
                 : ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                     itemCount: list.length,
-                    itemBuilder: (_, i) => PatientTile(patient: list[i]),
+                    itemBuilder: (_, i) => CaseTile(ecgCase: list[i]),
                   ),
           );
         },

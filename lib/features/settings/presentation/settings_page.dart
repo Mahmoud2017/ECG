@@ -10,7 +10,7 @@ import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/common.dart';
 import '../../auth/presentation/auth_cubit.dart';
-import '../../history/presentation/patients_cubit.dart';
+import '../../history/presentation/cases_cubit.dart';
 import '../../profile/data/profile.dart';
 import '../../profile/presentation/profile_cubit.dart';
 import '../../subscription/presentation/subscription_cubit.dart';
@@ -81,7 +81,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _logout() async {
     if (!await showLogoutDialog(context) || !mounted) return;
     context.read<ProfileCubit>().clear();
-    sl<PatientsCubit>().clear();
+    sl<CasesCubit>().clear();
     sl<SubscriptionCubit>().clear();
     await context.read<AuthCubit>().signOut();
     if (mounted) context.go(Routes.login);
@@ -100,7 +100,7 @@ class _SettingsPageState extends State<SettingsPage> {
       return;
     }
     profile.clear();
-    sl<PatientsCubit>().clear();
+    sl<CasesCubit>().clear();
     sl<SubscriptionCubit>().clear();
     await auth.signOut();
     if (!mounted) return;

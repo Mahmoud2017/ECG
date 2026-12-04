@@ -5,28 +5,35 @@ import 'package:intl/intl.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/common.dart';
-import '../../../analysis/data/patient.dart';
+import '../../../analysis/data/ecg_case.dart';
 import '../../../analysis/presentation/analysis_result_page.dart';
 
-class PatientTile extends StatelessWidget {
-  const PatientTile({super.key, required this.patient});
+/// One ECG analysis in Home / History.
+class CaseTile extends StatelessWidget {
+  const CaseTile({super.key, required this.ecgCase});
 
-  final Patient patient;
+  final EcgCase ecgCase;
 
   @override
   Widget build(BuildContext context) {
-    final a = patient.analysis;
-    final color = a == null ? Theme.of(context).colorScheme.primary : severityColor(a.severity);
-    final subtitle = a == null
-        ? '${context.tr('age')}: ${patient.age} · ${context.tr('sex_${patient.sex}')}'
-        : '${context.tr('severity_${a.severity.name}')} · ${a.heartRate} bpm';
+    final a = ecgCase;
+    final legacy = a.isLegacy;
+    final color = legacy ? Theme.of(context).colorScheme.primary : caseStatusColor(context, a.status);
+    final subtitle = legacy
+        ? [
+            if (a.age != null) '${context.tr('age')}: ${a.age}',
+            if (a.gender != null) context.tr('sex_${a.gender}'),
+          ].join(' · ')
+        : a.status == CaseStatus.completed && a.aiResult != null
+            ? a.aiResult!
+            : context.tr('status_${a.status.name}');
     final text = Theme.of(context).textTheme;
-    final date = DateFormat.yMMMd(Localizations.localeOf(context).languageCode).format(patient.createdAt);
+    final date = DateFormat.yMMMd(Localizations.localeOf(context).languageCode).format(a.createdAt);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: AppCard(
         padding: const EdgeInsets.all(12),
-        onTap: () => context.push(Routes.analysisResult, extra: patient),
+        onTap: () => context.push(Routes.analysisResult, extra: a),
         child: Row(
           children: [
             CircleAvatar(
@@ -39,9 +46,14 @@ class PatientTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(patient.patientCode, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+                  Text(a.patientCode, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
                   const SizedBox(height: 2),
-                  Text(subtitle, style: text.bodySmall?.copyWith(color: a == null ? null : color)),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.bodySmall?.copyWith(color: legacy ? null : color),
+                  ),
                   Text(date, style: text.bodySmall),
                 ],
               ),

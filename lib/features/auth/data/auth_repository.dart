@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../analysis/data/ecg_case_repository.dart';
+
 /// Supabase Auth wrapper.
 /// Sign-up uses an email confirmation *link*; password reset uses a 6-digit email OTP
 /// (recovered methods: signIn, signUp, sendResetCode, verifyRecoveryCode, updatePassword, signOut).
@@ -43,6 +45,10 @@ class AuthRepository {
   /// Permanently deletes the signed-in user and their data (supabase/delete_account.sql),
   /// then clears the local session. The server user is already gone, so sign out locally only.
   Future<void> deleteAccount() async {
+    // Storage files are not removed by the SQL function; best effort before the rows go.
+    try {
+      await EcgCaseRepository(_client).deleteAllImages();
+    } catch (_) {}
     await _client.rpc('delete_account');
     await _auth.signOut(scope: SignOutScope.local);
   }

@@ -2,12 +2,11 @@ import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../features/analysis/data/ecg_analysis_repository.dart';
-import '../../features/analysis/data/patients_repository.dart';
+import '../../features/analysis/data/ecg_case_repository.dart';
 import '../../features/auth/data/auth_repository.dart';
 import '../../features/auth/presentation/auth_cubit.dart';
 import '../../features/contact/data/contact_repository.dart';
-import '../../features/history/presentation/patients_cubit.dart';
+import '../../features/history/presentation/cases_cubit.dart';
 import '../../features/onboarding/data/onboarding_repository.dart';
 import '../../features/profile/data/profile_repository.dart';
 import '../../features/profile/presentation/profile_cubit.dart';
@@ -28,9 +27,8 @@ Future<void> setupInjector() async {
     // Repositories
     ..registerLazySingleton(() => AuthRepository(client))
     ..registerLazySingleton(() => ProfileRepository(client))
-    ..registerLazySingleton(() => PatientsRepository(client))
-    // The release build shipped MockEcgAnalysisRepository (no real AI backend yet).
-    ..registerLazySingleton<EcgAnalysisRepository>(MockEcgAnalysisRepository.new)
+    // Storage upload + n8n analysis + live updates (supabase/ecg_requests.sql).
+    ..registerLazySingleton(() => EcgCaseRepository(client))
     ..registerLazySingleton(() => ContactRepository(client))
     ..registerLazySingleton(() => ContentRepository(client))
     ..registerLazySingleton(() => OnboardingRepository(prefs, client))
@@ -39,6 +37,6 @@ Future<void> setupInjector() async {
     ..registerSingleton(SettingsCubit(prefs))
     ..registerSingleton(AuthCubit(sl()))
     ..registerSingleton(ProfileCubit(sl()))
-    ..registerSingleton(PatientsCubit(sl()))
+    ..registerSingleton(CasesCubit(sl()))
     ..registerSingleton(SubscriptionCubit(sl()));
 }

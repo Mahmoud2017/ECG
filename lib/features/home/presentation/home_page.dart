@@ -9,9 +9,9 @@ import '../../../core/state/load_cubit.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/shimmer.dart';
-import '../../analysis/data/patient.dart';
-import '../../history/presentation/patients_cubit.dart';
-import '../../history/presentation/widgets/patient_tile.dart';
+import '../../analysis/data/ecg_case.dart';
+import '../../history/presentation/cases_cubit.dart';
+import '../../history/presentation/widgets/case_tile.dart';
 import '../../profile/data/profile.dart';
 import '../../profile/presentation/profile_cubit.dart';
 import '../../subscription/presentation/subscription_cubit.dart';
@@ -25,7 +25,7 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  final _patients = sl<PatientsCubit>();
+  final _cases = sl<CasesCubit>();
 
   @override
   void initState() {
@@ -35,7 +35,7 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _refresh() async {
     await Future.wait([
-      _patients.load(),
+      _cases.load(),
       context.read<ProfileCubit>().load(),
       sl<SubscriptionCubit>().load(),
     ]);
@@ -79,10 +79,11 @@ class _HomePageState extends State<HomePage> {
               const _StartAnalysisCard(),
               HomePlanCard(onOpen: () => context.push(Routes.subscription)),
               const SizedBox(height: 18),
-              BlocBuilder<PatientsCubit, LoadState<List<Patient>>>(
-                bloc: _patients,
+              BlocBuilder<CasesCubit, LoadState<List<EcgCase>>>(
+                bloc: _cases,
                 builder: (context, s) {
-                  final list = s.data ?? const <Patient>[];
+                  final list = s.data ?? const <EcgCase>[];
+                  final patients = {for (final c in list) c.patientCode}.length;
                   final now = DateTime.now();
                   final today = list.where((p) => DateUtils.isSameDay(p.createdAt, now)).length;
                   return Row(
@@ -90,8 +91,8 @@ class _HomePageState extends State<HomePage> {
                       Expanded(
                         child: _StatCard(
                           icon: Icons.groups_outlined,
-                          label: context.tr('total_patients'),
-                          value: s.data == null ? '—' : '${list.length}',
+                          label: context.tr('total_cases'),
+                          value: s.data == null ? '—' : '$patients',
                         ),
                       ),
                       const SizedBox(width: 14),
@@ -107,31 +108,31 @@ class _HomePageState extends State<HomePage> {
                 },
               ),
               const SizedBox(height: 28),
-              BlocBuilder<PatientsCubit, LoadState<List<Patient>>>(
-                bloc: _patients,
+              BlocBuilder<CasesCubit, LoadState<List<EcgCase>>>(
+                bloc: _cases,
                 builder: (context, s) => SectionHeader(
-                  title: context.tr('recent_patients'),
+                  title: context.tr('recent_cases'),
                   onSeeAll: (s.data?.isNotEmpty ?? false) ? () => context.go(Routes.history) : null,
                 ),
               ),
               const SizedBox(height: 8),
-              BlocBuilder<PatientsCubit, LoadState<List<Patient>>>(
-                bloc: _patients,
+              BlocBuilder<CasesCubit, LoadState<List<EcgCase>>>(
+                bloc: _cases,
                 builder: (context, s) {
                   if (s.data == null && s.status != LoadStatus.failure) return const ListSkeleton(count: 3);
-                  if (s.data == null) return ErrorView(errorKey: s.error!, onRetry: _patients.load);
+                  if (s.data == null) return ErrorView(errorKey: s.error!, onRetry: _cases.load);
                   final recent = s.data!.take(5).toList();
                   if (recent.isEmpty) {
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 40),
                       child: Text(
-                        context.tr('no_patients_yet'),
+                        context.tr('no_cases_yet'),
                         textAlign: TextAlign.center,
                         style: text.bodyLarge?.copyWith(color: Theme.of(context).hintColor),
                       ),
                     );
                   }
-                  return Column(children: [for (final p in recent) PatientTile(patient: p)]);
+                  return Column(children: [for (final p in recent) CaseTile(ecgCase: p)]);
                 },
               ),
             ],

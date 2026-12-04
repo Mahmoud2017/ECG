@@ -2,7 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'profile.dart';
 
-/// `patients.doctor_id` and `contact_messages.user_id` reference `profiles(id)`, so the
+/// `ecg_requests.doctor_id` and `contact_messages.user_id` reference `profiles(id)`, so the
 /// signed-in doctor needs a profiles row before either insert. Creates it from sign-up
 /// metadata when missing; never overwrites an existing row. Best effort: if RLS forbids
 /// the insert, the following insert surfaces the real error.
